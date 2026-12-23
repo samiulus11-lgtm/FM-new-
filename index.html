@@ -75,20 +75,49 @@ h2{margin:8px 0 2px;font-size:.95rem}
 #info{flex:1;font:italic 900 1.15rem Georgia,serif;color:#f2c94c}
 #left,#song{padding:3px 6px;border-radius:6px;background:#000;color:#3dff7a;font:bold 1.2rem monospace}
 #song{color:#29d3ff}
+#dock{flex:none;background:#0c1e2c;border-top:1px solid #3d6a8c;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+#dock .ctl{padding-top:8px}
+#dock .ctl button{padding:20px}
+#row{align-items:center}
+#row>*{flex:none}
+#row #now{flex:1;min-width:0;margin:0;min-height:0;font-weight:bold;font-size:1rem;color:#f2c94c;overflow:hidden;overflow-wrap:anywhere}
+#now .wait{white-space:normal}
+#dock{padding-bottom:calc(8vh + env(safe-area-inset-bottom,0px))}
+#top{padding-bottom:0}
+#row{gap:6px;margin:4px 6px}
+#left,#song{font-size:1rem}
+#kind{margin:4px 10px;min-height:1.8em}
+#info{font-size:.9rem}
+h2{margin:4px 0 2px}
+#row{height:30px;flex-wrap:nowrap}
+#row #now{height:30px;line-height:30px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#now .wait{white-space:nowrap;gap:6px;font-size:.8rem;overflow:hidden;height:30px}
+#bars i:nth-child(8n+1){background:#e53935}
+#bars i:nth-child(8n+2){background:#ff9800}
+#bars i:nth-child(8n+3){background:#f2c94c}
+#bars i:nth-child(8n+4){background:#2fae4f}
+#bars i:nth-child(8n+5){background:#00bcd4}
+#bars i:nth-child(8n+6){background:#29b6f6}
+#bars i:nth-child(8n+7){background:#5c6bff}
+#bars i:nth-child(8n+8){background:#ec407a}
+.on #bars{animation:hue 6s linear infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+#jump button{flex:1 0 auto;padding:10px;font-size:.85rem;border:1px solid #3d6a8c}
 </style>
 </head>
 <body>
 <div id="top">
-<div id="row"><select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select><button id="data" type="button" aria-pressed="false">📱 ডাটা বন্ধ</button><span id="wifi" role="status" hidden>📶 ওয়াইফাই চালু</span></div>
+<div id="row"><select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select><button id="data" type="button" aria-pressed="false">📱 ডাটা বন্ধ</button><span id="wifi" role="status" hidden>📶 ওয়াইফাই চালু</span><div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div></div>
 <div id="bars"></div>
-<div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div>
 <div id="kind"><span id="info"><span id="msg"></span> <span id="dots" class="dots" aria-hidden="true" hidden><b></b><b></b><b></b></span></span><span id="left">10</span><span id="song">00:00</span></div>
 <div id="net" role="status" hidden>📶 নেট খুঁজছে... কানেক্ট হলেই বাজবে</div>
-<div class="ctl"><button id="prev" aria-label="আগের চ্যানেল">⏮</button><button id="play">▶ PLAY</button><button id="next" aria-label="পরের চ্যানেল">⏭</button></div>
-<nav id="jump"></nav>
 </div>
 <div id="scroll">
 <main id="lists"></main>
+</div>
+<div id="dock">
+<nav id="jump"></nav>
+<div class="ctl"><button id="prev" aria-label="আগের চ্যানেল">⏮</button><button id="play">▶ PLAY</button><button id="next" aria-label="পরের চ্যানেল">⏭</button></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script>
@@ -247,7 +276,15 @@ function render() {
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
-  const groups = [["⭐ আমার ফেভারিট", favs], ["বাংলাদেশের চ্যানেল", [...BETAR, ...found.filter(g => g[0] === "বাংলাদেশের চ্যানেল").flatMap(g => g[1]).filter(x => x.url !== BETAR[0].url)]], ["নিউ বাংলাদেশ", newOnly()], ["🌐 ইন্টারনেট রেডিও", EXTRA], ...found.filter(g => g[0] !== "বাংলাদেশের চ্যানেল")];
+  // সব বাংলা চ্যানেল এক ভাগে, একই চ্যানেল একবারই
+  const seenU = new Set(), seenN = new Set();
+  const bangla = [...BETAR, ...found.filter(g => g[0] !== "হিন্দি চ্যানেল").flatMap(g => g[1]), ...newOnly(), ...EXTRA].filter(x => {
+    const u = sameUrl(x.url), n = norm(x.name);
+    if (seenU.has(u) || seenN.has(n)) return false;
+    seenU.add(u); seenN.add(n);
+    return true;
+  });
+  const groups = [["⭐ আমার ফেভারিট", favs], ["বাংলাদেশ চ্যানেল", bangla], ...found.filter(g => g[0] === "হিন্দি চ্যানেল")];
   const last = lastSt && lastSt.url === current ? lastSt : recent.find(x => x.url === current);
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
   groups.sort((a, b) => (a[0] === "হিন্দি চ্যানেল") - (b[0] === "হিন্দি চ্যানেল"));
@@ -262,7 +299,7 @@ function render() {
     items.forEach(x => grid.appendChild(card(x.st, x.i)));
     $("lists").append(h, grid);
     const j = document.createElement("button");
-    j.textContent = title;
+    j.textContent = title + " (" + items.length + ")";
     j.onclick = () => { h.scrollIntoView({ behavior: "smooth" }); };
     $("jump").appendChild(j);
   });
@@ -281,7 +318,7 @@ function remember() {
 
 // পর্দায় ৫টা লাইন; যে লাইনে গান বাজছে সেটা মাঝখানে (৩ নম্বরে) থাকে
 function fit() {
-  $("scroll").style.setProperty("--row", Math.max(80, Math.floor(($("scroll").clientHeight - 16) / 5)) + "px");
+  $("scroll").style.setProperty("--row", Math.max(80, Math.floor(($("scroll").clientHeight - 16) / 6)) + "px");
 }
 function center() {
   const x = all[at];
@@ -339,7 +376,8 @@ async function refresh(force) {
         seen.add(key); seen.add(url);
         return true;
       }).slice(0, GROUPS[k][2]).map(toStation)]);
-      const hindi = next.splice(2, 2).flatMap(g => g[1]).slice(0, 20);
+      const [puran, notun] = next.splice(2, 2).map(g => g[1]);
+      const hindi = [...puran.slice(0, 15), ...notun, ...puran.slice(15)].slice(0, 30);
       next.push(["হিন্দি চ্যানেল", hindi]);
       // বাংলাদেশের আগে পাওয়া চ্যানেল বন্ধ থাকলেও তালিকায় রাখা
       const old = (found.find(g => g[0] === next[0][0]) || [0, []])[1];
