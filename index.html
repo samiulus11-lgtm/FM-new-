@@ -103,13 +103,20 @@ h2{margin:4px 0 2px}
 .on #bars{animation:hue 6s linear infinite}
 @keyframes hue{to{filter:hue-rotate(360deg)}}
 #jump button{flex:1 0 auto;padding:10px;font-size:.85rem;border:1px solid #3d6a8c}
+#song{border:0;cursor:pointer;min-width:4.6em;min-height:34px}
+#menu{position:absolute;right:10px;top:100%;z-index:20;width:130px;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #3d6a8c;border-radius:10px;background:#10283a}
+#menu[hidden],#left[hidden]{display:none}
+#menu button{height:40px;border-radius:8px;background:#17364d}
+#menu button.sel{background:#2fae4f}
+#jump button{flex:1;font-size:.9rem}
 </style>
 </head>
 <body>
 <div id="top">
 <div id="row"><select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select><button id="data" type="button" aria-pressed="false">📱 ডাটা বন্ধ</button><span id="wifi" role="status" hidden>📶 ওয়াইফাই চালু</span><div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div></div>
 <div id="bars"></div>
-<div id="kind"><span id="info"><span id="msg"></span> <span id="dots" class="dots" aria-hidden="true" hidden><b></b><b></b><b></b></span></span><span id="left">10</span><span id="song">00:00</span></div>
+<div id="kind"><span id="info"><span id="msg"></span> <span id="dots" class="dots" aria-hidden="true" hidden><b></b><b></b><b></b></span></span><span id="left">10</span><button id="song" type="button" aria-expanded="false">00:00</button></div>
+<div id="menu" hidden><button id="autoOn" type="button">ON</button><button id="autoOff" type="button">OFF</button></div>
 <div id="net" role="status" hidden>📶 নেট খুঁজছে... কানেক্ট হলেই বাজবে</div>
 </div>
 <div id="scroll">
@@ -221,7 +228,7 @@ let found = [], current = null, favs = [], recent = [], lastSt = null;
 try { lastSt = JSON.parse(localStorage.getItem("lastStation")); at = Number(localStorage.getItem("lastAt")) || 0; } catch (e) {}
 function saveLast() {
   if (!all[at]) return;
-  const { b, ...st } = all[at];
+  const { b, g, ...st } = all[at];
   lastSt = st;
   try { localStorage.setItem("lastChannel", st.url); localStorage.setItem("lastStation", JSON.stringify(st)); localStorage.setItem("lastAt", at); } catch (e) {}
 }
@@ -255,7 +262,10 @@ function card(st, i) {
   f.onclick = () => {
     favs = on ? favs.filter(x => x.url !== st.url) : favs.concat(st);
     try { localStorage.setItem("favorites", JSON.stringify(favs)); } catch (e) {}
+    const g = all[i].g, y = b.getBoundingClientRect().top;
     render();
+    const same = all.find(x => x.g === g && x.url === st.url);
+    if (same) $("scroll").scrollTop += same.b[0].getBoundingClientRect().top - y;
   };
   box.append(b, f);
   all[i].b.push(b);
@@ -271,8 +281,9 @@ function newOnly() {
   return NEW_BD.filter(x => !urls.has(sameUrl(x.url)) && !names.has(norm(x.name))).sort((a, b) => hasBangla(b) - hasBangla(a));
 }
 
+const LABEL = { "⭐ আমার ফেভারিট": "ফেভারিট", "বাংলাদেশ চ্যানেল": "বাংলাদেশ", "হিন্দি চ্যানেল": "হিন্দি গান" };
 function render() {
-  const y = $("scroll").scrollTop, was = at;
+  const y = $("scroll").scrollTop, was = at, old = all[at];
   all = [];
   $("lists").textContent = "";
   $("jump").textContent = "";
@@ -289,21 +300,28 @@ function render() {
   if (last && !groups.some(g => g[1].some(x => x.url === current))) groups.push(["▶ শেষ শোনা", [last]]);
   groups.sort((a, b) => (a[0] === "হিন্দি চ্যানেল") - (b[0] === "হিন্দি চ্যানেল"));
   const view = groups.filter(g => g[1].length).map(([title, list]) => ({
-    title, items: list.map(st => { all.push({ ...st, b: [] }); return { st, i: all.length - 1 }; })
+    title, items: list.map(st => { all.push({ ...st, g: title, b: [] }); return { st, i: all.length - 1 }; })
   }));
+  Object.keys(LABEL).forEach(g => {
+    const j = document.createElement("button");
+    j.textContent = LABEL[g];
+    j.onclick = () => {
+      const h = [...document.querySelectorAll("#lists h2")].find(x => x.dataset.g === g);
+      if (h) h.scrollIntoView({ behavior: "smooth" }); else $("scroll").scrollTo({ top: 0, behavior: "smooth" });
+    };
+    $("jump").appendChild(j);
+  });
   view.forEach(({ title, items }) => {
     const h = document.createElement("h2");
-    h.textContent = title + " (" + items.length + ")";
+    h.textContent = LABEL[title] || title;
+    h.dataset.g = title;
     const grid = document.createElement("div");
     grid.className = "grid";
     items.forEach(x => grid.appendChild(card(x.st, x.i)));
     $("lists").append(h, grid);
-    const j = document.createElement("button");
-    j.textContent = title + " (" + items.length + ")";
-    j.onclick = () => { h.scrollIntoView({ behavior: "smooth" }); };
-    $("jump").appendChild(j);
   });
-  at = all[was] && all[was].url === current ? was : Math.max(0, all.findIndex(x => x.url === current));
+  const same = old && old.url === current ? all.findIndex(x => x.g === old.g && x.url === current) : -1;
+  at = same >= 0 ? same : all[was] && all[was].url === current ? was : Math.max(0, all.findIndex(x => x.url === current));
   $("scroll").scrollTop = y;
 }
 
@@ -311,7 +329,7 @@ function render() {
 function remember() {
   const s = all[at];
   if (!s || (recent[0] && recent[0].url === s.url)) return;
-  const { b, ...st } = s;
+  const { b, g, ...st } = s;
   recent = [st, ...recent.filter(x => x.url !== st.url)].slice(0, 30);
   try { localStorage.setItem("recent", JSON.stringify(recent)); } catch (e) {}
 }
@@ -460,6 +478,8 @@ function tune(i, n = 0) {
 
 // বন্ধ চ্যানেল হলে চালু চ্যানেল না পাওয়া পর্যন্ত পরেরটায় যেতে থাকে
 let attempt = 0;
+let autoNext = true;
+try { autoNext = localStorage.getItem("autoNext") !== "0"; } catch (e) {}
 function skip() {
   clearTimeout(timer);
   if (!wanting) return;
@@ -468,6 +488,8 @@ function skip() {
     timer = setTimeout(skip, 3000);
     return;
   }
+  // অফ থাকলে চ্যানেল বদলাবে না, একই চ্যানেল আবার চেষ্টা করবে
+  if (!autoNext) { timer = setTimeout(() => tune(at, attempt + 1), 10000); return; }
   // বেতারের আরও লিঙ্ক বাকি থাকলে আগে সেগুলো, তারপর আগের মতো পরের চ্যানেল
   const more = attempt < (all[at].alt || []).length;
   timer = setTimeout(() => more ? tune(at, attempt + 1) : tune(at + 1), !more && ++fails > 8 ? 1000 : 0);
@@ -577,13 +599,16 @@ function resetListen() {
   draw();
 }
 // ডান পাশের দুই ঘড়ি সবসময় দেখা যায়
+const opened = Date.now();
 function draw() {
   const now = Date.now();
   $("msg").textContent = state === "music" ? "🎵 গান বাজছে" : state === "none" ? "এখানে গান পাওয়া যাচ্ছে না" : state === "blocked" ? "শব্দ ধরা যাচ্ছে না" : "";
   $("dots").hidden = state !== "none";
+  $("left").hidden = !autoNext;
   $("left").textContent = state === "none" ? Math.max(0, Math.ceil((NO_MUSIC_LIMIT - (now - noneSince)) / 1000)) : NO_MUSIC_LIMIT / 1000;
-  const t = state === "music" ? Math.floor((now - songSince) / 1000) % 3600 : 0; // ৬০ মিনিট হলে আবার ০ থেকে
-  $("song").textContent = state === "blocked" ? "--:--" : String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+  // অ্যাপ খোলার পর থেকে সময়; ১ ঘণ্টা পার হলে বাম পাশে ঘণ্টা আসে
+  const t = Math.floor((now - opened) / 1000), h = Math.floor(t / 3600);
+  $("song").textContent = (h ? h + ":" : "") + String(Math.floor(t / 60) % 60).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
 }
 function wake() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -618,7 +643,7 @@ function listen() {
   }
   playedSince = 0;
   if (state === "blocked") { state = "none"; noneSince = Date.now(); }
-  if (state === "none" && navigator.onLine !== false && Date.now() - noneSince >= NO_MUSIC_LIMIT) { fails = 0; tune(at + 1); return; }
+  if (autoNext && state === "none" && navigator.onLine !== false && Date.now() - noneSince >= NO_MUSIC_LIMIT) { fails = 0; tune(at + 1); return; }
   meter.getFloatTimeDomainData(buf);
   const vol = Math.sqrt(buf.reduce((t, v) => t + v * v, 0) / buf.length);
   levels.push(vol);
@@ -635,6 +660,23 @@ function listen() {
   levels = []; since = 0;
 }
 setInterval(() => { listen(); draw(); }, 100);
+
+function showAuto() {
+  $("autoOn").classList.toggle("sel", autoNext);
+  $("autoOff").classList.toggle("sel", !autoNext);
+  draw();
+}
+function setMenu(open) { $("menu").hidden = !open; $("song").setAttribute("aria-expanded", open); }
+function setAuto(on) {
+  autoNext = on; noneSince = Date.now();
+  try { localStorage.setItem("autoNext", on ? "1" : "0"); } catch (e) {}
+  showAuto(); setMenu(false);
+}
+$("song").onclick = () => setMenu($("menu").hidden);
+$("autoOn").onclick = () => setAuto(true);
+$("autoOff").onclick = () => setAuto(false);
+document.addEventListener("click", e => { if (!e.target.closest("#menu,#song")) setMenu(false); });
+showAuto();
 
 showNet();
 init();
