@@ -128,14 +128,17 @@ h2{margin:4px 0 2px}
 #tmenu[hidden]{display:none}
 #tmenu .row{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
 #tmenu input{width:52px;height:38px;border:0;border-radius:8px;background:#000;color:#3dff7a;font:bold 1.2rem monospace;text-align:center}
+#heard{padding:4px 8px;text-align:center;font-size:.85rem;color:#ffd54f}
+#heard[hidden]{display:none}
 </style>
 </head>
 <body>
 <div id="top">
 <div id="row"><select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select><button id="data" type="button" aria-pressed="false">📱 ডাটা বন্ধ</button><button id="wifi" type="button" hidden>📶 ওয়াইফাই চালু</button><button id="mic" type="button" aria-label="মুখে বলুন">🎤</button><div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div></div>
 <div id="wmenu" hidden><button id="wAuto" type="button">আবার চালু: OFF</button><div id="wtime"><input id="wh" type="number" min="0" max="23" value="0" inputmode="numeric" aria-label="ঘণ্টা"><span>ঘ</span><input id="wm" type="number" min="1" max="59" value="15" inputmode="numeric" aria-label="মিনিট"><span>মি</span></div></div>
-<div id="mmenu" hidden><button type="button" data-m="auto">AUTO</button><button type="button" data-m="on">ON</button><button type="button" data-m="off">OFF</button></div>
+<div id="mmenu" hidden><button type="button" data-m="on">ON</button><button type="button" data-m="off">OFF</button></div>
 <div id="tmenu" hidden><div>কতক্ষণ পর বন্ধ হবে</div><div class="row"><input id="th" type="number" min="0" max="23" value="0" inputmode="numeric" aria-label="ঘণ্টা"><span>ঘ</span><input id="tm" type="number" min="0" max="59" value="45" inputmode="numeric" aria-label="মিনিট"><span>মি</span></div></div>
+<div id="heard" role="status" hidden></div>
 <div id="bars"></div>
 <div id="kind"><span id="info"><span id="msg"></span> <span id="dots" class="dots" aria-hidden="true" hidden><b></b><b></b><b></b></span></span><button id="left" type="button" aria-expanded="false">10</button><button id="song" type="button" aria-expanded="false">45:00</button></div>
 <div id="menu" hidden><button id="autoOn" type="button">ON</button><button id="autoOff" type="button">OFF</button></div>
@@ -723,34 +726,45 @@ setInterval(reCheck, 5000);
 document.addEventListener("visibilitychange", reCheck);
 showRe();
 
-// মুখের কমান্ড। AUTO: সব সময় শোনে ("FM next"), ON: 🎤 সুইচ বেছে একবার বলুন, OFF: বন্ধ
+// মুখের কমান্ড। ON: সব সময় শোনে ("FM next"), OFF: মাইক বন্ধ
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let micMode = "off", rec = null, keep = false, again = 0;
-try { micMode = localStorage.getItem("micMode") || "off"; } catch (e) {}
+try { micMode = ["on", "auto"].includes(localStorage.getItem("micMode")) ? "on" : "off"; } catch (e) {}
 function showMic() {
   $("mic").textContent = "🎤 " + micMode.toUpperCase();
   document.querySelectorAll("#mmenu button").forEach(x => x.classList.toggle("sel", x.dataset.m === micMode));
 }
+let heardTimer;
+function heard(text) { // মাইক কী শুনল তা দেখানো
+  $("heard").textContent = text; $("heard").hidden = false;
+  clearTimeout(heardTimer); heardTimer = setTimeout(() => $("heard").hidden = true, 4000);
+}
 function listenVoice() {
   clearTimeout(again);
   if (!SR || rec || micMode === "off" || document.hidden) return;
-  const auto = micMode === "auto";
+  const auto = true; // ON থাকলে গান চলা অবস্থায় সব সময় শোনে
   let cmd = "";
   keep = wanting;
   const r = rec = new SR();
   r.lang = "bn-BD";
-  if (!auto) audio.volume = 0.15;
+  r.interimResults = true; // পুরো বাক্যের অপেক্ষা না করে সাথে সাথে ধরা
+  r.maxAlternatives = 5;
   $("mic").classList.add("on");
   r.onresult = e => {
-    const t = e.results[e.results.length - 1][0].transcript.toLowerCase();
-    if (auto && !/f\.? ?m|এফ ?এম/.test(t)) return; // রেডিওর কথায় যেন না বদলায়
+    if (cmd) return;
+    const t = Array.from(e.results[e.results.length - 1], a => a.transcript.toLowerCase()).join(" | ");
+    heard("শুনলাম: " + t.split(" | ")[0]);
+    if (auto && !/f\.? ?m|এফ ?[এে]ম|এপ ?এম/.test(t)) return; // রেডিওর কথায় যেন না বদলায়
     if (/বন্ধ|থাম|স্টপ|stop|pause/.test(t)) cmd = "stop";
     else if (/আগে|পিছ|পেছ|প্রিভ|previous|back/.test(t)) cmd = "prev";
-    else if (/নেক্সট|নেক্স|পরে|next/.test(t)) cmd = "next";
+    else if (/নেক|নেস্ক|পরে|next|nex/.test(t)) cmd = "next";
     else if (/চালু|চালাও|বাজাও|প্লে|play/.test(t)) cmd = "play";
-    if (cmd) r.stop();
+    if (cmd) r.abort(); // শোনামাত্র কাজ
   };
-  r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { micMode = "off"; showMic(); } };
+  r.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") { micMode = "off"; showMic(); heard("মাইকের অনুমতি নেই"); }
+    else if (e.error !== "no-speech" && e.error !== "aborted") heard("মাইক সমস্যা: " + e.error);
+  };
   r.onend = () => {
     rec = null; audio.volume = 1; $("mic").classList.remove("on");
     if (micMode !== "off") {
@@ -759,7 +773,7 @@ function listenVoice() {
       else if (cmd === "stop") { if (wanting) $("play").click(); else userStopped = true; }
       else if ((cmd === "play" || keep) && !wanting) $("play").click(); // মাইক খোলায় থেমে গেলে আবার চালু
     }
-    if (micMode === "auto") again = setTimeout(listenVoice, 1000);
+    if (micMode === "on") again = setTimeout(listenVoice, 1000);
   };
   try { r.start(); } catch (e) { rec = null; audio.volume = 1; $("mic").classList.remove("on"); }
 }
@@ -777,9 +791,9 @@ $("mic").onclick = () => { $("mmenu").hidden = !$("mmenu").hidden; };
 document.querySelectorAll("#mmenu button").forEach(x => x.onclick = () => setMic(x.dataset.m));
 $("play").addEventListener("click", e => { if (e.isTrusted) keep = false; });
 document.addEventListener("click", e => { if (!e.target.closest("#mmenu,#mic")) $("mmenu").hidden = true; });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { if (rec) rec.abort(); } else if (micMode === "auto") listenVoice(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (rec) rec.abort(); } else if (micMode === "on") listenVoice(); });
 showMic();
-if (micMode === "auto") listenVoice();
+if (micMode === "on") listenVoice();
 
 // বন্ধ হওয়ার সময় বেছে নেওয়া
 function readLimit() {
