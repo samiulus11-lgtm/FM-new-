@@ -63,7 +63,7 @@ h2{margin:8px 0 2px;font-size:.95rem}
 #row{display:flex;gap:8px;margin:6px 8px}
 #data{height:30px;padding:0 10px;border-radius:8px;background:#17364d;font-size:.75rem}
 #data.yes{background:#e65100}
-#wifi{height:30px;line-height:30px;padding:0 10px;border-radius:8px;background:#2fae4f;font-size:.75rem;font-weight:bold}
+#wifi{height:30px;padding:0 10px;border:0;color:#fff;cursor:pointer;border-radius:8px;background:#2fae4f;font-size:.75rem;font-weight:bold}
 .dots b{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:#f2c94c;animation:hop .45s ease-in-out infinite alternate}
 .dots b:nth-child(2){animation-delay:.15s}
 .dots b:nth-child(3){animation-delay:.3s}
@@ -104,18 +104,40 @@ h2{margin:4px 0 2px}
 @keyframes hue{to{filter:hue-rotate(360deg)}}
 #jump button{flex:1 0 auto;padding:10px;font-size:.85rem;border:1px solid #3d6a8c}
 #song{border:0;cursor:pointer;min-width:4.6em;min-height:34px}
-#menu{position:absolute;right:10px;top:100%;z-index:20;width:130px;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #3d6a8c;border-radius:10px;background:#10283a}
-#menu[hidden],#left[hidden]{display:none}
+#menu{position:absolute;right:70px;top:100%;z-index:20;width:130px;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #3d6a8c;border-radius:10px;background:#10283a}
+#menu[hidden]{display:none}
+#left{border:0;cursor:pointer;min-width:2.6em;min-height:34px}
+#left.off{color:#777}
 #menu button{height:40px;border-radius:8px;background:#17364d}
 #menu button.sel{background:#2fae4f}
 #jump button{flex:1;font-size:.9rem}
+#wmenu{position:absolute;left:6px;top:40px;z-index:20;width:190px;display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid #3d6a8c;border-radius:10px;background:#10283a;text-align:center}
+#wmenu[hidden]{display:none}
+#wAuto{height:40px;border-radius:8px;background:#17364d}
+#wAuto.sel{background:#2fae4f}
+#wtime{display:flex;align-items:center;justify-content:center;gap:6px}
+#wtime input{width:52px;height:38px;border-radius:8px;border:0;background:#000;color:#3dff7a;font:bold 1.2rem monospace;text-align:center}
+#mic{height:30px;padding:0 10px;border:0;border-radius:8px;background:#17364d;cursor:pointer}
+#mic.on{background:#e53935}
+#mmenu{position:absolute;left:50%;transform:translateX(-50%);top:40px;z-index:20;width:130px;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #3d6a8c;border-radius:10px;background:#10283a}
+#mmenu[hidden]{display:none}
+#mmenu button{height:40px;border-radius:8px;background:#17364d;font-weight:bold}
+#mmenu button.sel{background:#2fae4f}
+#song{border:0;cursor:pointer;min-height:34px}
+#tmenu{position:absolute;right:10px;top:100%;z-index:20;width:200px;padding:8px;border:1px solid #3d6a8c;border-radius:10px;background:#10283a;text-align:center;font-size:.85rem}
+#tmenu[hidden]{display:none}
+#tmenu .row{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+#tmenu input{width:52px;height:38px;border:0;border-radius:8px;background:#000;color:#3dff7a;font:bold 1.2rem monospace;text-align:center}
 </style>
 </head>
 <body>
 <div id="top">
-<div id="row"><select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select><button id="data" type="button" aria-pressed="false">📱 ডাটা বন্ধ</button><span id="wifi" role="status" hidden>📶 ওয়াইফাই চালু</span><div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div></div>
+<div id="row"><select id="zz" aria-label="স্লিপ মোড"><option value="0">😴</option><option value="30">😴৩০</option><option value="45">😴৪৫</option></select><button id="data" type="button" aria-pressed="false">📱 ডাটা বন্ধ</button><button id="wifi" type="button" hidden>📶 ওয়াইফাই চালু</button><button id="mic" type="button" aria-label="মুখে বলুন">🎤</button><div id="now" aria-live="polite"><div class="wait"><span>নেট কানেক্ট হচ্ছে</span><span class="load" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div></div></div>
+<div id="wmenu" hidden><button id="wAuto" type="button">আবার চালু: OFF</button><div id="wtime"><input id="wh" type="number" min="0" max="23" value="0" inputmode="numeric" aria-label="ঘণ্টা"><span>ঘ</span><input id="wm" type="number" min="1" max="59" value="15" inputmode="numeric" aria-label="মিনিট"><span>মি</span></div></div>
+<div id="mmenu" hidden><button type="button" data-m="auto">AUTO</button><button type="button" data-m="on">ON</button><button type="button" data-m="off">OFF</button></div>
+<div id="tmenu" hidden><div>কতক্ষণ পর বন্ধ হবে</div><div class="row"><input id="th" type="number" min="0" max="23" value="0" inputmode="numeric" aria-label="ঘণ্টা"><span>ঘ</span><input id="tm" type="number" min="0" max="59" value="45" inputmode="numeric" aria-label="মিনিট"><span>মি</span></div></div>
 <div id="bars"></div>
-<div id="kind"><span id="info"><span id="msg"></span> <span id="dots" class="dots" aria-hidden="true" hidden><b></b><b></b><b></b></span></span><span id="left">10</span><button id="song" type="button" aria-expanded="false">00:00</button></div>
+<div id="kind"><span id="info"><span id="msg"></span> <span id="dots" class="dots" aria-hidden="true" hidden><b></b><b></b><b></b></span></span><button id="left" type="button" aria-expanded="false">10</button><button id="song" type="button" aria-expanded="false">45:00</button></div>
 <div id="menu" hidden><button id="autoOn" type="button">ON</button><button id="autoOff" type="button">OFF</button></div>
 <div id="net" role="status" hidden>📶 নেট খুঁজছে... কানেক্ট হলেই বাজবে</div>
 </div>
@@ -495,8 +517,8 @@ function skip() {
   timer = setTimeout(() => more ? tune(at, attempt + 1) : tune(at + 1), !more && ++fails > 8 ? 1000 : 0);
 }
 
-// একটানা সর্বোচ্চ ১ ঘণ্টা
-const LIMIT = 60 * 60 * 1000;
+// একটানা কতক্ষণ বাজবে: শুরুতে ৪৫ মিনিট, নিজে বদলানো যায়
+let LIMIT = 45 * 60 * 1000;
 let deadline = 0, sleeper;
 function setSleep(at) {
   deadline = at;
@@ -599,15 +621,14 @@ function resetListen() {
   draw();
 }
 // ডান পাশের দুই ঘড়ি সবসময় দেখা যায়
-const opened = Date.now();
 function draw() {
   const now = Date.now();
   $("msg").textContent = state === "music" ? "🎵 গান বাজছে" : state === "none" ? "এখানে গান পাওয়া যাচ্ছে না" : state === "blocked" ? "শব্দ ধরা যাচ্ছে না" : "";
   $("dots").hidden = state !== "none";
-  $("left").hidden = !autoNext;
-  $("left").textContent = state === "none" ? Math.max(0, Math.ceil((NO_MUSIC_LIMIT - (now - noneSince)) / 1000)) : NO_MUSIC_LIMIT / 1000;
-  // অ্যাপ খোলার পর থেকে সময়; ১ ঘণ্টা পার হলে বাম পাশে ঘণ্টা আসে
-  const t = Math.floor((now - opened) / 1000), h = Math.floor(t / 3600);
+  $("left").classList.toggle("off", !autoNext); // অফ থাকলে সংখ্যা ধূসর
+  $("left").textContent = autoNext && state === "none" ? Math.max(0, Math.ceil((NO_MUSIC_LIMIT - (now - noneSince)) / 1000)) : NO_MUSIC_LIMIT / 1000;
+  // বন্ধ হতে কত বাকি; ঘণ্টা থাকলে তবেই ঘণ্টা দেখায়
+  const t = Math.max(0, Math.ceil((deadline ? deadline - now : LIMIT) / 1000)), h = Math.floor(t / 3600);
   $("song").textContent = (h ? h + ":" : "") + String(Math.floor(t / 60) % 60).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
 }
 function wake() {
@@ -666,17 +687,117 @@ function showAuto() {
   $("autoOff").classList.toggle("sel", !autoNext);
   draw();
 }
-function setMenu(open) { $("menu").hidden = !open; $("song").setAttribute("aria-expanded", open); }
+function setMenu(open) { $("menu").hidden = !open; $("left").setAttribute("aria-expanded", open); }
 function setAuto(on) {
   autoNext = on; noneSince = Date.now();
   try { localStorage.setItem("autoNext", on ? "1" : "0"); } catch (e) {}
   showAuto(); setMenu(false);
 }
-$("song").onclick = () => setMenu($("menu").hidden);
+$("left").onclick = () => setMenu($("menu").hidden);
 $("autoOn").onclick = () => setAuto(true);
 $("autoOff").onclick = () => setAuto(false);
-document.addEventListener("click", e => { if (!e.target.closest("#menu,#song")) setMenu(false); });
+document.addEventListener("click", e => { if (!e.target.closest("#menu,#left")) setMenu(false); });
 showAuto();
+
+// ওয়াইফাই লাগা থাকলে রেডিও বন্ধ হওয়ার পর বেছে দেওয়া সময় পরে নিজে থেকে আবার চালু
+let reOn = false;
+try { reOn = localStorage.getItem("reOn") === "1"; $("wh").value = localStorage.getItem("reH") || 0; $("wm").value = localStorage.getItem("reM") || 15; } catch (e) {}
+function reMs() { return Math.max(1, ((+$("wh").value || 0) * 60 + (+$("wm").value || 0))) * 60000; }
+let reAt = 0; // কখন আবার চালু হবে
+function reCheck() {
+  if (!reOn || wanting || !wifiOk() || document.hidden) { reAt = 0; return; }
+  if (!reAt) reAt = Date.now() + reMs();
+  if (Date.now() >= reAt) { reAt = 0; userStopped = false; fails = 0; tune(at); }
+}
+function showRe() {
+  $("wAuto").textContent = "আবার চালু: " + (reOn ? "ON" : "OFF");
+  $("wAuto").classList.toggle("sel", reOn);
+  try { localStorage.setItem("reOn", reOn ? "1" : "0"); localStorage.setItem("reH", $("wh").value); localStorage.setItem("reM", $("wm").value); } catch (e) {}
+  reCheck();
+}
+$("wifi").onclick = () => { $("wmenu").hidden = !$("wmenu").hidden; };
+$("wAuto").onclick = () => { reOn = !reOn; showRe(); };
+$("wh").onchange = $("wm").onchange = () => { reAt = 0; showRe(); };
+document.addEventListener("click", e => { if (!e.target.closest("#wmenu,#wifi")) $("wmenu").hidden = true; });
+setInterval(reCheck, 5000);
+document.addEventListener("visibilitychange", reCheck);
+showRe();
+
+// মুখের কমান্ড। AUTO: সব সময় শোনে ("FM next"), ON: 🎤 সুইচ বেছে একবার বলুন, OFF: বন্ধ
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let micMode = "off", rec = null, keep = false, again = 0;
+try { micMode = localStorage.getItem("micMode") || "off"; } catch (e) {}
+function showMic() {
+  $("mic").textContent = "🎤 " + micMode.toUpperCase();
+  document.querySelectorAll("#mmenu button").forEach(x => x.classList.toggle("sel", x.dataset.m === micMode));
+}
+function listenVoice() {
+  clearTimeout(again);
+  if (!SR || rec || micMode === "off" || document.hidden) return;
+  const auto = micMode === "auto";
+  let cmd = "";
+  keep = wanting;
+  const r = rec = new SR();
+  r.lang = "bn-BD";
+  if (!auto) audio.volume = 0.15;
+  $("mic").classList.add("on");
+  r.onresult = e => {
+    const t = e.results[e.results.length - 1][0].transcript.toLowerCase();
+    if (auto && !/f\.? ?m|এফ ?এম/.test(t)) return; // রেডিওর কথায় যেন না বদলায়
+    if (/বন্ধ|থাম|স্টপ|stop|pause/.test(t)) cmd = "stop";
+    else if (/আগে|পিছ|পেছ|প্রিভ|previous|back/.test(t)) cmd = "prev";
+    else if (/নেক্সট|নেক্স|পরে|next/.test(t)) cmd = "next";
+    else if (/চালু|চালাও|বাজাও|প্লে|play/.test(t)) cmd = "play";
+    if (cmd) r.stop();
+  };
+  r.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { micMode = "off"; showMic(); } };
+  r.onend = () => {
+    rec = null; audio.volume = 1; $("mic").classList.remove("on");
+    if (micMode !== "off") {
+      if (cmd === "next") $("next").click();
+      else if (cmd === "prev") $("prev").click();
+      else if (cmd === "stop") { if (wanting) $("play").click(); else userStopped = true; }
+      else if ((cmd === "play" || keep) && !wanting) $("play").click(); // মাইক খোলায় থেমে গেলে আবার চালু
+    }
+    if (micMode === "auto") again = setTimeout(listenVoice, 1000);
+  };
+  try { r.start(); } catch (e) { rec = null; audio.volume = 1; $("mic").classList.remove("on"); }
+}
+function setMic(m) {
+  $("mmenu").hidden = true;
+  if (m !== "off" && !SR) { alert("এই ব্রাউজারে ভয়েস কমান্ড চলে না। Chrome-এ খুলুন।"); return; }
+  micMode = m;
+  try { localStorage.setItem("micMode", m); } catch (e) {}
+  showMic();
+  clearTimeout(again);
+  if (rec) rec.abort(); // পুরোনো শোনা বন্ধ
+  if (m !== "off") again = setTimeout(listenVoice, 300);
+}
+$("mic").onclick = () => { $("mmenu").hidden = !$("mmenu").hidden; };
+document.querySelectorAll("#mmenu button").forEach(x => x.onclick = () => setMic(x.dataset.m));
+$("play").addEventListener("click", e => { if (e.isTrusted) keep = false; });
+document.addEventListener("click", e => { if (!e.target.closest("#mmenu,#mic")) $("mmenu").hidden = true; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (rec) rec.abort(); } else if (micMode === "auto") listenVoice(); });
+showMic();
+if (micMode === "auto") listenVoice();
+
+// বন্ধ হওয়ার সময় বেছে নেওয়া
+function readLimit() {
+  const h = Math.min(23, Math.max(0, Math.floor(+$("th").value || 0)));
+  const m = Math.min(59, Math.max(0, Math.floor(+$("tm").value || 0)));
+  LIMIT = (h * 60 + m || 45) * 60000;
+}
+try { $("th").value = localStorage.getItem("stopH") || 0; $("tm").value = localStorage.getItem("stopM") || 45; } catch (e) {}
+readLimit();
+$("th").onchange = $("tm").onchange = () => {
+  readLimit();
+  try { localStorage.setItem("stopH", $("th").value); localStorage.setItem("stopM", $("tm").value); } catch (e) {}
+  if (deadline) setSleep(Date.now() + LIMIT); // বাজতে থাকলে এখন থেকে নতুন করে গোনা
+  draw();
+};
+$("song").onclick = () => { $("tmenu").hidden = !$("tmenu").hidden; $("song").setAttribute("aria-expanded", !$("tmenu").hidden); };
+document.addEventListener("click", e => { if (!e.target.closest("#tmenu,#song")) $("tmenu").hidden = true; });
+draw();
 
 showNet();
 init();
